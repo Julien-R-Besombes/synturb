@@ -4,6 +4,21 @@ SynTurb (for synthetic turbulence) is a simple Python package to generate and an
 
 This work is done under the supervision of Laurent Chevillard and Wandrille Ruffenach.
 
+## Installation
+
+To install the package:
+
+- Download the project with 
+```bash
+git clone https://github.com/Julien-R-Besombes/synturb.git
+```
+- Then, in the project directory, run:
+```bash
+conda env create -f environment.yml
+conda activate synturb
+pip install -e . --group dev --group docs
+```
+
 ## References 
 
 The model implemented in the code is described in the following references:
