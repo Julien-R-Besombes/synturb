@@ -22,6 +22,19 @@ def test_simulate_refuses_an_existing_folder(tmp_path):
         main(["simulate", str(tmp_path), "--n", "16", "--n-steps", "5"])
 
 
+def test_analyze_command(tmp_path):
+    """The command saves the statistics in the folder of the run."""
+    folder = tmp_path / "run"
+    main(["simulate", str(folder), "--n", "16", "--n-steps", "5"])
+    main(["analyze", str(folder), "--space-orders", "2", "4",
+          "--time-orders", "3", "--max-points", "50", "--every", "2"])
+    for name, header in [("spectrum", "k,E"),
+                         ("structure_functions", "l,S_2,S_4"),
+                         ("time_structure_functions", "tau,S_3")]:
+        lines = (folder / f"{name}.csv").read_text().splitlines()
+        assert lines[0] == header
+
+
 def test_same_defaults_as_simulate():
     """Without options, the command uses the default values of simulate."""
     options = vars(build_parser().parse_args(["simulate", "run"]))

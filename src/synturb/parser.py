@@ -1,20 +1,25 @@
-"""Command line of synturb: ``synturb simulate FOLDER [options]``."""
+"""Command line of synturb.
+
+``synturb simulate FOLDER [options]`` simulates a field and saves the run.
+``synturb analyze FOLDER [options]`` computes the statistics of a saved run.
+"""
 
 import argparse
 
+from .analysis import analyze
 from .simulation import simulate
 
 
 def build_parser():
     """Build the parser of the command line.
 
-    The options have the names and the default values of the arguments of the
-    function ``simulate``.
+    The options of ``simulate`` have the names and the default values of the
+    arguments of the function ``simulate``.
 
     Returns
     -------
     argparse.ArgumentParser
-        Parser with one subcommand, ``simulate``.
+        Parser with two subcommands, ``simulate`` and ``analyze``.
     """
     parser = argparse.ArgumentParser(
         prog="synturb", description="Simulate synthetic turbulent random fields.")
@@ -47,6 +52,21 @@ def build_parser():
                          help="constant setting the velocity scale")
     command.add_argument("--seed", type=int, default=0,
                          help="seed of the random number generator")
+
+    command = commands.add_parser(
+        "analyze", help="save the statistics of a run in CSV files",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    command.add_argument("folder", help="folder of the run")
+    command.add_argument("--space-orders", type=float, nargs="+", default=[2],
+                         help="orders p of the structure functions in space")
+    command.add_argument("--time-orders", type=float, nargs="+", default=[2],
+                         help="orders p of the structure functions in time")
+    command.add_argument("--max-points", type=int, default=None,
+                         help="maximum number of points used in each field by "
+                              "the structure functions, None for all")
+    command.add_argument("--every", type=int, default=1,
+                         help="use one field in EVERY for the statistics in "
+                              "space")
     return parser
 
 
@@ -61,9 +81,18 @@ def main(argv=None):
     """
     parser = build_parser()
     options = vars(parser.parse_args(argv))
-    options.pop("command")
-    try:
-        simulate(**options)
-    except FileExistsError:
-        parser.error(f"The folder {options['folder']} already exists. Please choose another one or delete this directory.")
-    print(f"Run saved in {options['folder']}")
+    command = options.pop("command")
+    folder = options["folder"]
+    if command == "simulate":
+        try:
+            simulate(**options)
+        except FileExistsError:
+            parser.error(f"The folder {folder} already exists. "
+                         "Please choose another one or delete this directory.")
+        print(f"Run saved in {folder}")
+    else:
+        try:
+            analyze(**options)
+        except FileNotFoundError:
+            parser.error(f"There is no run in the folder {folder}.")
+        print(f"Statistics saved in {folder}")
