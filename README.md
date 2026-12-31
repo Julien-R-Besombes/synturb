@@ -1,6 +1,6 @@
 # SynTurb
 
-SynTurb (for synthetic turbulence) is a simple Python package to generate and analyze synthetic random fields that aim to reproduce the statistical properties of turbulent fields.
+SynTurb (for synthetic turbulence) is a simple Python package to generate and analyze synthetic random fields that aim to reproduce the statistical properties of turbulent fields. The package provide tools that simulate the model established by Chatelain et al. (see References).
 
 This work is done under the supervision of Laurent Chevillard and Wandrille Ruffenach.
 
@@ -17,6 +17,28 @@ git clone https://github.com/Julien-R-Besombes/synturb.git
 conda env create -f environment.yml
 conda activate synturb
 pip install -e . --group dev --group docs
+```
+
+## A first example
+
+In order to simulate a simple 2D field and make it evolve with time, you first need to import the package:
+
+```python
+import synturb as st
+```
+
+Then use the function `simulate()` to start the simulation. You can set different parameters defined in the paper like $\eta$ (`eta`) or $L$ (`integral_scale`). You can look at the function documentation to see which other parameters can be changed.
+
+```python
+st.simulate("out/test", n=256, dt=0.01, n_steps=200, integral_scale=0.5,
+         eta=0.01) # Generate 201 timesteps of 2D field (256x256) 
+```
+This will create a folder (here `out/test`), and two files: `field.npy` (a .npy file containing the raw data as a matrix) and `params.json` which contains the parameters of the simulation. You can now start to analyse these fields with `load_evolution()`:
+
+```python
+fields, params = st.load_evolution("out/test")
+print(fields.shape)  # (201, 256, 256): time, x, y
+print(params["n"])   # 256
 ```
 
 ## References 
