@@ -5,6 +5,8 @@ Leading axes (before the last ``dim`` ones) hold independent samples and are
 averaged. Dimension is 2 by default.
 """
 
+import math
+
 import numpy as np
 
 from .fourier import forward_dft, wavenumber_norm
@@ -72,11 +74,11 @@ def energy_spectrum(u, dx, dim=2):
     return k_shells, spectrum
 
 
-def structure_function(u, dx, lags, order=2, axis=-1):
+def structure_function(u, dx, lags, order=2, axis=-1, max_points=None):
     """Estimate the structure function of increments along one axis.
 
     ``S_p(l) = < |u(x + l e) - u(x)|^p >``, averaged over all points (and
-    samples), using periodicity.
+    samples), or over ``max_points`` of them at most, using periodicity.
 
     Parameters
     ----------
@@ -90,6 +92,9 @@ def structure_function(u, dx, lags, order=2, axis=-1):
         Order ``p``. Default is 2.
     axis : int, optional
         Axis along which increments are taken. Default is the last one.
+    max_points : int or None, optional
+        Maximum number of points averaged, evenly spaced in the array. If
+        None (default), all points.
 
     Returns
     -------
@@ -99,6 +104,51 @@ def structure_function(u, dx, lags, order=2, axis=-1):
         Estimated structure function at each lag.
     """
     lags = np.asarray(lags)
-    s_p = [np.mean(np.abs(np.roll(u, -lag, axis=axis) - u) ** order)
-           for lag in lags]
+    step = 1 if max_points is None else math.ceil(u.size / max_points)
+    s_p = []
+    for lag in lags:
+        increments = np.roll(u, -lag, axis=axis) - u
+        increments = increments.ravel()[::step]  # keep one point in step
+        s_p.append(np.mean(np.abs(increments) ** order))
     return lags * dx, np.array(s_p)
+
+# ____ Temporal statistics ____
+
+def time_structure_function(u, dt, lags, order=2, max_points=None):
+    """Estimate the structure function of increments in time.
+
+    ``S_p(tau) = < |u(t + tau, x) - u(t, x)|^p >``, averaged over all times
+    ``t`` and all points of space, or over ``max_points`` of them at most.
+    The field is assumed statistically stationary.
+
+    Parameters
+    ----------
+    u : numpy.ndarray
+        Fields at successive times; axis 0 is time.
+    dt : float
+        Time between two fields.
+    lags : sequence of int
+        Time lags in number of steps, from 1 to ``len(u) - 1``.
+    order : float, optional
+        Order ``p``. Default is 2.
+    max_points : int or None, optional
+        Maximum number of points of space used, evenly spaced in the array.
+        If None (default), all points.
+
+    Returns
+    -------
+    tau : numpy.ndarray
+        Lags in physical units ``lags * dt``.
+    s_p : numpy.ndarray
+        Estimated structure function at each lag.
+    """
+    lags = np.asarray(lags)
+    series = u.reshape(len(u), -1)
+    n_points = series.shape[1]
+    step = 1 if max_points is None else math.ceil(n_points / max_points)
+    series = series[:, ::step]  # keep one point in step
+    s_p = []
+    for lag in lags:
+        increments = series[lag:] - series[:-lag]
+        s_p.append(np.mean(np.abs(increments) ** order))
+    return lags * dt, np.array(s_p)

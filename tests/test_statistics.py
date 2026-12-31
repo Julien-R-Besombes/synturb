@@ -7,6 +7,7 @@ from synturb.statistics import (
     energy_spectrum,
     power_spectrum,
     structure_function,
+    time_structure_function,
 )
 
 SEED = 12345
@@ -43,6 +44,15 @@ def test_structure_function_of_sine():
     assert np.allclose(s2, 1 - np.cos(2 * np.pi * r))
 
 
+def test_structure_function_with_max_points():
+    """A subset of the points gives nearly the same S_2."""
+    n, dx = 64, 1 / 64
+    u = np.sin(2 * np.pi * np.arange(n) * dx) * np.ones((n, 1))
+    r, s2 = structure_function(u, dx, lags=np.arange(1, 10),
+                               max_points=2000)
+    assert np.allclose(s2, 1 - np.cos(2 * np.pi * r), rtol=0.1)
+
+
 def test_kolmogorov_scaling():
     """E(k) ~ k^-(2h+1) and S_2(r) ~ r^(2h) for a pure power law."""
     rng = np.random.default_rng(SEED)
@@ -59,3 +69,11 @@ def test_kolmogorov_scaling():
     r, s2 = structure_function(u, dx, lags=np.arange(8, n // 8 + 1))
     slope = np.polyfit(np.log(r), np.log(s2), 1)[0]
     assert slope == pytest.approx(2 * h, abs=0.1)
+
+
+def test_time_structure_function_of_linear_signal():
+    """u(t, x) = t at every point gives S_2(tau) = tau^2."""
+    dt = 0.1
+    u = np.arange(50)[:, None, None] * dt * np.ones((1, 4, 4))
+    tau, s2 = time_structure_function(u, dt, lags=[1, 5, 20], max_points=5)
+    assert np.allclose(s2, tau**2)
