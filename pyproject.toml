@@ -8,6 +8,9 @@ license = "MIT"
 license-files = ["LICENSE"]
 dependencies = ["numpy"]
 
+[project.scripts]
+synturb = "synturb.parser:main"
+
 [dependency-groups]
 dev = ["pytest"]
 docs = ["sphinx"]

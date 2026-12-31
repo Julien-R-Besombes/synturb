@@ -58,3 +58,17 @@ def load_evolution(folder):
     fields = np.load(folder / "field.npy", mmap_mode="r")
     params = json.loads((folder / "params.json").read_text())
     return fields, params
+
+
+def save_csv(path, columns):
+    """Write columns of numbers to a CSV file.
+
+    Parameters
+    ----------
+    path : str or pathlib.Path
+        File to write.
+    columns : dict
+        Name of each column and its values, all of the same length.
+    """
+    np.savetxt(path, np.column_stack(list(columns.values())), delimiter=",",
+               fmt="%.8g", header=",".join(columns), comments="")
